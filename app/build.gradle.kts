@@ -13,8 +13,8 @@ android {
         applicationId = "com.sonora.player"
         minSdk = 29          // Android 10 (Moto G9 sale con Android 10/11)
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "1.7"
     }
 
     signingConfigs {

@@ -24,6 +24,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -38,6 +39,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -96,6 +99,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import android.view.HapticFeedbackConstants
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -121,6 +125,7 @@ import kotlin.math.abs
 private val DefaultTop = Color(0xFF55555A)
 private val DefaultBottom = Color(0xFF1C1C1E)
 private val White60 = Color.White.copy(alpha = 0.6f)
+private val White55 = Color.White.copy(alpha = 0.55f)
 
 /** Números de ancho fijo para que el tiempo no "baile" al avanzar. */
 private val TimeStyle = androidx.compose.ui.text.TextStyle(
@@ -338,7 +343,7 @@ fun NowPlayingScreen(
                 Row(
                     Modifier
                         .fillMaxSize()
-                        .padding(start = 32.dp, end = 32.dp, bottom = 12.dp),
+                        .padding(start = 28.dp, end = 20.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(
@@ -354,7 +359,7 @@ fun NowPlayingScreen(
                                 .fillMaxWidth(),
                         )
                     }
-                    Spacer(Modifier.width(40.dp))
+                    Spacer(Modifier.width(32.dp))
                     Column(
                         Modifier
                             .weight(0.54f)
@@ -368,16 +373,17 @@ fun NowPlayingScreen(
                 Column(
                     Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 28.dp),
+                        .padding(horizontal = 16.dp),
                 ) {
                     SheetHandle(dragToClose, close)
                     ArtPanel(
                         vm, lib, state, art, song?.album, showQueue, showLyrics, song, sharedScope, visibilityScope, dragToClose,
                         Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
                     )
-                    Spacer(Modifier.height(26.dp))
+                    Spacer(Modifier.height(22.dp))
                     PlayerInfo(vm, song, state, showQueue, showLyrics, compact = false, onToggleQueue = toggleQueue, onToggleLyrics = toggleLyrics)
                     Spacer(Modifier.height(8.dp))
                 }
@@ -526,13 +532,21 @@ private fun PlayerInfo(
     onToggleLyrics: () -> Unit,
 ) {
     Column {
-        TitleRow(vm, song, state)
-        Spacer(Modifier.height(if (compact) 10.dp else 18.dp))
-        ProgressSection(vm, state)
-        Spacer(Modifier.height(if (compact) 4.dp else 10.dp))
-        Controls(vm, state)
-        Spacer(Modifier.height(if (compact) 4.dp else 18.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        // Tarjeta de vidrio (Liquid Glass): mismas medidas que la pantalla de bloqueo de Calma
+        GlassCard {
+            TitleRow(vm, song, state)
+            Spacer(Modifier.height(if (compact) 8.dp else 12.dp))
+            ProgressSection(vm, state)
+            Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
+            Controls(vm, state)
+        }
+        Spacer(Modifier.height(if (compact) 2.dp else 10.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             IconButton(onClick = onToggleLyrics) {
                 Box(
                     Modifier
@@ -563,45 +577,75 @@ private fun PlayerInfo(
     }
 }
 
+/**
+ * Tarjeta de vidrio estilo Liquid Glass. Como el fondo del reproductor ya es la carátula
+ * difuminada, basta un relleno translúcido, un brillo arriba y un borde fino para lograr
+ * el efecto, sin desenfoque en tiempo real (que Android 11 no soporta).
+ */
+@Composable
+private fun GlassCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.12f))
+            .background(
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = 0.14f),
+                    0.5f to Color.Transparent,
+                )
+            )
+            .border(0.8.dp, Color.White.copy(alpha = 0.2f), shape)
+            .padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 14.dp),
+        content = content,
+    )
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TitleRow(vm: MainViewModel, song: Song?, state: PlayerState) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+        // Espacio del mismo ancho que el botón ⋯ para que el título quede centrado
+        Spacer(Modifier.width(32.dp))
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 song?.title ?: state.title,
                 color = Color.White,
-                fontSize = 22.sp,
+                fontSize = 19.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.basicMarquee(initialDelayMillis = 2500),
             )
             Text(
                 song?.artist ?: state.artist,
                 color = White60,
-                fontSize = 20.sp,
+                fontSize = 17.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
             )
         }
+        Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) {
         if (song != null) {
             var open by remember { mutableStateOf(false) }
             Box {
-                IconButton(onClick = { open = true }) {
-                    Box(
-                        Modifier
-                            .size(30.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.2f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Rounded.MoreHoriz, "Opciones", tint = Color.White, modifier = Modifier.size(20.dp))
-                    }
+                Box(
+                    Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.16f))
+                        .clickable { open = true },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.MoreHoriz, "Opciones", tint = Color.White, modifier = Modifier.size(18.dp))
                 }
                 DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                     SongMenuItems(vm, song, { open = false })
                 }
             }
+        }
         }
     }
 }
@@ -623,24 +667,35 @@ private fun ProgressSection(vm: MainViewModel, state: PlayerState) {
     val fraction = dragFraction ?: (position.toFloat() / duration).coerceIn(0f, 1f)
     val shown = (fraction * duration).toLong()
 
-    ThinSlider(
-        fraction = fraction,
-        playing = state.isPlaying,
-        onDrag = { dragFraction = it },
-        onRelease = { f ->
-            val target = (f * duration).toLong()
-            vm.player.seekTo(target)
-            position = target
-            dragFraction = null
-        },
-    )
-    Row(Modifier.fillMaxWidth()) {
-        Text(formatTime(shown), color = White60, style = TimeStyle)
-        Spacer(Modifier.weight(1f))
+    // Tiempo actual — barra — tiempo restante, en una sola fila
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            "-" + formatTime(state.durationMs - shown),
-            color = White60,
+            formatTime(shown),
+            color = White55,
             style = TimeStyle,
+            modifier = Modifier.widthIn(min = 34.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Box(Modifier.weight(1f)) {
+            ThinSlider(
+                fraction = fraction,
+                playing = state.isPlaying,
+                onDrag = { dragFraction = it },
+                onRelease = { f ->
+                    val target = (f * duration).toLong()
+                    vm.player.seekTo(target)
+                    position = target
+                    dragFraction = null
+                },
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            "\u2212" + formatTime(state.durationMs - shown),
+            color = White55,
+            style = TimeStyle,
+            textAlign = TextAlign.End,
+            modifier = Modifier.widthIn(min = 38.dp),
         )
     }
 }
@@ -659,7 +714,7 @@ private fun ThinSlider(
 ) {
     var active by remember { mutableStateOf(false) }
     var last by remember { mutableFloatStateOf(0f) }
-    val height by animateDpAsState(if (active) 11.dp else 6.dp, label = "barHeight")
+    val height by animateDpAsState(if (active) 10.dp else 6.dp, label = "barHeight")
     val drag by rememberUpdatedState(onDrag)
     val release by rememberUpdatedState(onRelease)
     val view = LocalView.current
@@ -716,13 +771,13 @@ private fun ThinSlider(
                 .fillMaxWidth()
                 .height(height)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.22f))
+                .background(Color.White.copy(alpha = 0.2f))
         ) {
             Box(
                 Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(fraction)
-                    .background(Color.White.copy(alpha = if (active) 1f else 0.62f))
+                    .background(Color.White.copy(alpha = if (active) 1f else 0.75f))
                     .drawWithContent {
                         drawContent()
                         // Se lee aquí (fase de dibujo) para no recomponer la pantalla en cada cuadro
@@ -756,9 +811,9 @@ private fun Controls(vm: MainViewModel, state: PlayerState) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SmallToggle(SonoraIcons.Shuffle, state.shuffle, "Aleatorio") { vm.player.toggleShuffle() }
-        BigControl(SonoraIcons.Previous, 40.dp, "Anterior") { vm.player.previous() }
+        BigControl(SonoraIcons.Previous, 34.dp, "Anterior") { vm.player.previous() }
         PlayPauseControl(state.isPlaying) { vm.player.toggle() }
-        BigControl(SonoraIcons.Next, 40.dp, "Siguiente") { vm.player.next() }
+        BigControl(SonoraIcons.Next, 34.dp, "Siguiente") { vm.player.next() }
         SmallToggle(
             if (state.repeatMode == Player.REPEAT_MODE_ONE) SonoraIcons.RepeatOne else SonoraIcons.Repeat,
             state.repeatMode != Player.REPEAT_MODE_OFF,
@@ -810,7 +865,7 @@ private fun BigControl(icon: ImageVector, size: Dp, label: String, onClick: () -
 private fun PlayPauseControl(isPlaying: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
-            .size(86.dp)
+            .size(72.dp)
             .bounceClick(pressedScale = 0.78f, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -826,7 +881,7 @@ private fun PlayPauseControl(isPlaying: Boolean, onClick: () -> Unit) {
                 if (playing) SonoraIcons.Pause else SonoraIcons.Play,
                 contentDescription = if (playing) "Pausa" else "Reproducir",
                 tint = Color.White,
-                modifier = Modifier.size(54.dp),
+                modifier = Modifier.size(44.dp),
             )
         }
     }
@@ -846,7 +901,7 @@ private fun SmallToggle(icon: ImageVector, on: Boolean, label: String, onClick: 
             icon,
             contentDescription = label,
             tint = if (on) Color.White else White60,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(24.dp),
         )
     }
 }

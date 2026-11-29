@@ -183,13 +183,17 @@ class PlayerController(context: Context) {
                     .setTitle(song.title)
                     .setArtist(song.artist)
                     .setAlbumTitle(song.album)
-                song.coverPath?.let { path ->
+                val path = song.coverPath
+                if (path != null) {
                     val bytes = artCache.getOrPut(path) { runCatching { File(path).readBytes() }.getOrNull() }
                     if (bytes != null) {
                         meta.setArtworkData(bytes, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
                     } else {
                         meta.setArtworkUri(Uri.fromFile(File(path)))
                     }
+                } else {
+                    // Carátula incluida en el MP3: se carga solo cuando se necesita
+                    meta.setArtworkUri(SonoraBitmapLoader.uriFor(song.id))
                 }
                 MediaItem.Builder()
                     .setMediaId(song.id.toString())

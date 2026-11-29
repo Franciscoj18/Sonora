@@ -71,15 +71,19 @@ class PlaybackService : MediaSessionService() {
             .build()
         player.addListener(saver)
 
+        // Al tocar la notificación (o la tarjeta de música de Calma) se abre directo el reproductor
         val openApp = PendingIntent.getActivity(
             this,
             0,
-            Intent(this, MainActivity::class.java),
+            Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_OPEN_PLAYER, true)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
         session = MediaSession.Builder(this, player)
             .setSessionActivity(openApp)
+            .setBitmapLoader(SonoraBitmapLoader(this))
             .setCallback(SessionCallback())
             .build()
     }

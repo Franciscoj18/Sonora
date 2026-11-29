@@ -170,7 +170,7 @@ object Id3Lyrics {
 /** Cliente de LRCLIB: base de datos abierta y gratuita de letras (muchas sincronizadas). */
 object LrclibClient {
     private const val BASE = "https://lrclib.net/api"
-    private const val AGENT = "Sonora/1.6 (https://github.com/Franciscoj18/Sonora)"
+    private const val AGENT = "Sonora/1.7 (https://github.com/Franciscoj18/Sonora)"
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
